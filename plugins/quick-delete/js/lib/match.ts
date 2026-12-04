@@ -53,6 +53,8 @@ interface Candidate {
 	onPress: Handler
 	variant?: unknown
 	text: string
+	/** Came from an explicit `onConfirm` callback rather than a button press. */
+	confirm?: boolean
 }
 
 function collectPressables(node: unknown, out: Candidate[], depth = 0) {
@@ -63,12 +65,17 @@ function collectPressables(node: unknown, out: Candidate[], depth = 0) {
 	}
 	if (!isElementLike(node) || !node.props) return
 
-	const { onPress, variant, text, children } = node.props
+	const { onPress, onConfirm, variant, text, confirmText, children } =
+		node.props
+	const label = normalize(typeof text === 'string' ? text : textOf(children))
 	if (typeof onPress === 'function')
+		out.push({ onPress: onPress as Handler, variant, text: label })
+	if (typeof onConfirm === 'function')
 		out.push({
-			onPress: onPress as Handler,
+			onPress: onConfirm as Handler,
 			variant,
-			text: normalize(typeof text === 'string' ? text : textOf(children)),
+			text: typeof confirmText === 'string' ? normalize(confirmText) : label,
+			confirm: true,
 		})
 
 	collectPressables(children, out, depth + 1)
@@ -84,6 +91,9 @@ export function findConfirmAction(
 ): Handler | undefined {
 	const candidates: Candidate[] = []
 	collectPressables(actions, candidates)
+
+	const confirms = candidates.filter(c => c.confirm)
+	if (confirms.length === 1) return confirms[0]!.onPress
 
 	const destructive = candidates.filter(c => c.variant === 'destructive')
 	if (destructive.length === 1) return destructive[0]!.onPress
@@ -123,6 +133,57 @@ export function describeProps(
 		.sort()
 		.map(key => `${key}:${typeof props[key]}`)
 		.join(', ')
+}
+
+const LABEL_PROPS = new Set(['text', 'variant', 'confirmText', 'cancelText'])
+
+function typeName(type: unknown): string {
+	if (typeof type === 'string') return type
+	if (typeof type === 'function')
+		return (
+			(type as { displayName?: string }).displayName || type.name || 'Anonymous'
+		)
+	if (type && typeof type === 'object') {
+		const inner = type as {
+			displayName?: string
+			type?: unknown
+			render?: unknown
+		}
+		if (inner.displayName) return inner.displayName
+		if (inner.type) return `Memo(${typeName(inner.type)})`
+		if (inner.render) return `ForwardRef(${typeName(inner.render)})`
+	}
+	if (typeof type === 'symbol') return type.description ?? 'Symbol'
+	return typeof type
+}
+
+/**
+ * Summarises the shape of an element tree for diagnostics: component names, prop
+ * names and types, and button labels only. Never includes other values.
+ */
+export function describeTree(node: unknown, depth = 0): string {
+	if (depth > 5) return '…'
+	if (node == null || typeof node === 'boolean') return String(node)
+	if (typeof node === 'string') return 'string'
+	if (typeof node !== 'object') return typeof node
+	if (Array.isArray(node))
+		return `[${node.map(child => describeTree(child, depth + 1)).join(', ')}]`
+	if (!isElementLike(node)) return 'object'
+
+	const props = node.props ?? {}
+	const parts = Object.keys(props)
+		.filter(key => key !== 'children')
+		.sort()
+		.map(key => {
+			const value = props[key]
+			return LABEL_PROPS.has(key) && typeof value === 'string'
+				? `${key}=${JSON.stringify(value.slice(0, 24))}`
+				: `${key}:${typeof value}`
+		})
+	if ('children' in props)
+		parts.push(`children=${describeTree(props.children, depth + 1)}`)
+
+	return `${typeName((node as { type?: unknown }).type)}{${parts.join(' ')}}`
 }
 
 /** A button as passed to React Native's `Alert.alert`. */

@@ -42,7 +42,19 @@ const jsxHooks = new Map()
 const jsx = (type, props, key) => ({ type, props, key })
 
 let intlCallback
-const intlFilter = { kind: 'intl' }
+let legacyCount = 0
+// Discord's legacy alert module: builds an AlertModal and opens it as legacy-alert-<n>
+const legacyAlerts = {
+	show(options) {
+		AlertActionCreators.openAlert(`legacy-alert-${legacyCount++}`, {
+			type: AlertModal,
+			props: { title: options.title, content: options.body, actions: {} },
+		})
+	},
+	openLazy() {},
+	close() {},
+}
+const originalLegacyShow = legacyAlerts.show
 
 globalThis.valenced = {
 	discord: {
@@ -52,12 +64,13 @@ globalThis.valenced = {
 	modules: {
 		finders: {
 			getModules(filter, callback) {
-				if (filter === intlFilter) intlCallback = callback
+				if (filter.keys.includes('intl')) intlCallback = callback
+				if (filter.keys.includes('openLazy')) callback(legacyAlerts)
 				return () => {
-					intlCallback = undefined
+					if (filter.keys.includes('intl')) intlCallback = undefined
 				}
 			},
-			filters: { withProps: () => intlFilter },
+			filters: { withProps: (...keys) => ({ keys }) },
 		},
 	},
 	patcher: { instead: patchInstead },
@@ -195,9 +208,47 @@ AlertActionCreators.openAlert(
 )
 assert.equal(germanDeletes, 1)
 
+// 5b. The legacy alert module is caught before it builds the popup
+let legacyModuleDeletes = 0
+const openedBefore = opened.length
+legacyAlerts.show({
+	title: 'Delete Message',
+	body: 'Are you sure you want to delete this message?',
+	confirmText: 'Delete',
+	cancelText: 'Cancel',
+	onConfirm: () => legacyModuleDeletes++,
+})
+assert.equal(legacyModuleDeletes, 1)
+assert.equal(opened.length, openedBefore)
+legacyAlerts.show({ title: 'Leave Server', onConfirm() {} })
+assert.equal(opened.length, openedBefore + 1)
+assert.equal(opened.at(-1).key, 'legacy-alert-0')
+
+// 5c. Actions given as a component taking onConfirm, as seen on device
+let nestedDeletes = 0
+const LegacyActions = () => null
+AlertActionCreators.openAlert(
+	'legacy-alert-9',
+	el(AlertModal, {
+		title: 'Delete Message',
+		content: 'Are you sure you want to delete this message?',
+		extraContent: el('View', {}),
+		actions: el(LegacyActions, {
+			confirmText: 'Delete',
+			cancelText: 'Cancel',
+			onConfirm: () => nestedDeletes++,
+			onCancel() {},
+		}),
+	}),
+)
+assert.equal(nestedDeletes, 1)
+assert.equal(opened.length, openedBefore + 1)
+
 // 6. Cleanup restores everything
+assert.ok(logs.includes('Quick Delete: hooked the legacy alert module.'))
 for (const fn of cleanups) fn()
 assert.equal(jsxHooks.size, 0)
+assert.equal(legacyAlerts.show, originalLegacyShow)
 AlertActionCreators.openAlert(
 	'delete-message',
 	deleteAlert(() => deletes++),

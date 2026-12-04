@@ -8,6 +8,7 @@ import { unproxify } from '@valenced/utils/proxy'
 import { Alert } from 'react-native'
 import {
 	describeProps,
+	describeTree,
 	FallbackConfirmTexts,
 	FallbackDeleteTitles,
 	findConfirmAction,
@@ -28,6 +29,12 @@ interface Intl {
 interface AlertProps {
 	title?: unknown
 	actions?: unknown
+}
+
+type LegacyAlerts = {
+	show(options: Record<string, unknown>, ...rest: unknown[]): unknown
+	openLazy: unknown
+	close: unknown
 }
 
 type AlertCreators = {
@@ -81,7 +88,7 @@ export default plugin({
 				findLegacyConfirm(props as Record<string, unknown>)
 			if (!confirm)
 				logger.warn(
-					`Quick Delete: found the ${describe(props.title)} alert but not its confirm button, leaving it alone. Props: ${describeProps(props as Record<string, unknown>)}`,
+					`Quick Delete: found the ${describe(props.title)} alert but not its confirm button, leaving it alone. Props: ${describeProps(props as Record<string, unknown>)}. Actions: ${describeTree(props.actions).slice(0, 600)}`,
 				)
 			return confirm
 		}
@@ -94,6 +101,45 @@ export default plugin({
 				logger.error('Quick Delete: the confirm handler threw', e)
 			}
 		}
+
+		// Discord's legacy alert module: show({ title, body, confirmText, onConfirm, ... }).
+		// It builds the AlertModal and opens it as "legacy-alert-<n>", so catching the
+		// call here skips the popup before it exists.
+		cleanup(
+			getModules(
+				withProps<LegacyAlerts>('show', 'openLazy', 'close'),
+				exports => {
+					const legacy = exports as unknown as LegacyAlerts
+					if (typeof legacy?.show !== 'function') return
+					cleanup(
+						instead(legacy, 'show', function (this: unknown, args, original) {
+							const [options] = args as [Record<string, unknown> | undefined]
+							try {
+								if (options && isDeleteTitle(options.title, deleteTitles())) {
+									const confirm =
+										findLegacyConfirm(options) ??
+										findConfirmAction(options.actions, FallbackConfirmTexts)
+									if (confirm) {
+										run(confirm, 'legacy alert')
+										return undefined
+									}
+									logger.warn(
+										`Quick Delete: found the legacy delete alert but not its confirm callback, leaving it alone. Options: ${describeProps(options)}`,
+									)
+								}
+							} catch (e) {
+								logger.error(
+									'Quick Delete: failed to inspect a legacy alert',
+									e,
+								)
+							}
+							return Reflect.apply(original, this, args)
+						}),
+					)
+					logger.log('Quick Delete: hooked the legacy alert module.')
+				},
+			),
+		)
 
 		// Alerts opened through Discord's alert system
 		const creators = unproxify(AlertActionCreators) as unknown as AlertCreators

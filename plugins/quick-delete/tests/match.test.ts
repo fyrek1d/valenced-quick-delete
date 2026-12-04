@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
 	describeProps,
+	describeTree,
 	FallbackConfirmTexts,
 	FallbackDeleteTitles,
 	findConfirmAction,
@@ -114,4 +115,43 @@ test('describes prop names and types without values', () => {
 		describeProps({ title: 'Delete Message', onConfirm: () => 0 }),
 		'onConfirm:function, title:string',
 	)
+})
+
+test('finds onConfirm on an actions component', () => {
+	const confirm = () => 'deleted'
+	const actions = el({
+		confirmText: 'Delete',
+		cancelText: 'Cancel',
+		onConfirm: confirm,
+		onCancel: () => 0,
+	})
+	assert.equal(findConfirmAction(actions, FallbackConfirmTexts), confirm)
+})
+
+test('describes an actions tree with labels but no other values', () => {
+	function AlertActionButton() {}
+	const tree = {
+		type: 'Fragment',
+		props: {
+			children: [
+				{
+					type: AlertActionButton,
+					props: { text: 'Delete', variant: 'destructive', onPress: () => 0 },
+				},
+				{
+					type: AlertActionButton,
+					props: { text: 'Cancel', secret: 'hidden' },
+				},
+			],
+		},
+	}
+	const out = describeTree(tree)
+	assert.ok(
+		out.includes(
+			'AlertActionButton{onPress:function text="Delete" variant="destructive"}',
+		),
+		out,
+	)
+	assert.ok(out.includes('secret:string'), out)
+	assert.ok(!out.includes('hidden'), out)
 })

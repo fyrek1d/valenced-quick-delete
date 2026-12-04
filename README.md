@@ -19,7 +19,7 @@ add `https://fyrek1d.github.io/valenced-quick-delete`, then install
 
 ### Sideload
 
-1. Download `fyrek1d.quick-delete@1.0.1.zip` from
+1. Download `fyrek1d.quick-delete@1.0.2.zip` from
    [`pool/`](https://github.com/fyrek1d/valenced-quick-delete/tree/gh-pages/pool).
 2. Open **Settings > Valenced > Plugins**.
 3. Settings gear → **Advanced → Install from file**, and pick the ZIP.
@@ -36,12 +36,15 @@ Sideloaded plugins do not receive repository updates.
 
 Long-press a message and tap **Delete Message**: the message is deleted at once.
 
-The plugin watches the three ways Discord can show that confirmation:
+The plugin watches the ways Discord can show that confirmation:
 
-1. `AlertActionCreators.openAlert`, Discord's alert system.
-2. The `AlertModal` design component, for confirmations rendered by a wrapper
+1. Discord's legacy alert module (`show`, which opens `legacy-alert-<n>`
+   alerts). This is what current Discord uses for Delete Message, and catching
+   it skips the popup before it is built.
+2. `AlertActionCreators.openAlert`, Discord's alert system.
+3. The `AlertModal` design component, for confirmations rendered by a wrapper
    component.
-3. React Native's built-in `Alert.alert`.
+4. React Native's built-in `Alert.alert`.
 
 An alert counts as the delete confirmation only when its title is exactly
 Discord's own **Delete Message** string in your language, read from Discord's
@@ -65,8 +68,10 @@ Open Valenced's **Debug Logs** and filter for `Quick Delete:`.
   were left alone. If the delete popup still appears, its key shows up here;
   report that line.
 - `found the ... alert but not its confirm button ... Props: ...` means the
-  popup was recognised but its shape changed; report the whole line (it lists
-  prop names and types only, no message content).
+  popup was recognised but its shape changed; report the whole line. It lists
+  prop names and types, component names and button labels only, no message
+  content.
+- `hooked the legacy alert module.` means path 1 above is active.
 
 ## Development
 
