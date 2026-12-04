@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
+	describeProps,
 	FallbackConfirmTexts,
 	FallbackDeleteTitles,
 	findConfirmAction,
+	findLegacyConfirm,
 	findNativeConfirmButton,
 	isDeleteTitle,
 	textOf,
@@ -85,5 +87,31 @@ test('finds the destructive React Native alert button', () => {
 	assert.equal(
 		findNativeConfirmButton(undefined, FallbackConfirmTexts),
 		undefined,
+	)
+})
+
+test('finds the onConfirm callback of a legacy alert', () => {
+	const confirm = () => 'deleted'
+	assert.equal(
+		findLegacyConfirm({
+			title: 'Delete Message',
+			confirmText: 'Delete',
+			onConfirm: confirm,
+			onCancel: () => 0,
+		}),
+		confirm,
+	)
+	assert.equal(
+		findLegacyConfirm({ onConfirmPress: confirm, onConfirmSecondary: () => 0 }),
+		confirm,
+	)
+	assert.equal(findLegacyConfirm({ onCancel: () => 0 }), undefined)
+	assert.equal(findLegacyConfirm(undefined), undefined)
+})
+
+test('describes prop names and types without values', () => {
+	assert.equal(
+		describeProps({ title: 'Delete Message', onConfirm: () => 0 }),
+		'onConfirm:function, title:string',
 	)
 })

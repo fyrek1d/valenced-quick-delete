@@ -113,6 +113,23 @@ AlertActionCreators.openAlert(
 assert.equal(deletes, 1)
 assert.equal(opened.length, 0)
 
+// 1b. A legacy alert (callbacks, no action buttons) is confirmed via onConfirm
+let legacyDeletes = 0
+const LegacyAlert = () => null
+AlertActionCreators.openAlert(
+	'legacy-alert-0',
+	el(LegacyAlert, {
+		title: 'Delete Message',
+		body: 'Are you sure you want to delete this message?',
+		confirmText: 'Delete',
+		cancelText: 'Cancel',
+		onConfirm: () => legacyDeletes++,
+		onCancel() {},
+	}),
+)
+assert.equal(legacyDeletes, 1)
+assert.equal(opened.length, 0)
+
 // 2. Other alerts are shown unchanged
 AlertActionCreators.openAlert(
 	'leave-server',

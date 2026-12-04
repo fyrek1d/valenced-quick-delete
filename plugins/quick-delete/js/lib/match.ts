@@ -95,6 +95,36 @@ export function findConfirmAction(
 	return undefined
 }
 
+/**
+ * Finds the confirm callback of a legacy alert, which takes callbacks such as
+ * `onConfirm` instead of action buttons. Secondary confirms are never picked.
+ */
+export function findLegacyConfirm(
+	props: Record<string, unknown> | null | undefined,
+): Handler | undefined {
+	if (!props) return undefined
+	if (typeof props.onConfirm === 'function') return props.onConfirm as Handler
+
+	const confirms = Object.keys(props).filter(
+		key =>
+			/^onConfirm/.test(key) &&
+			!/secondary/i.test(key) &&
+			typeof props[key] === 'function',
+	)
+	return confirms.length === 1 ? (props[confirms[0]!] as Handler) : undefined
+}
+
+/** Prop names (never values) of an alert, for diagnosing a missed confirmation. */
+export function describeProps(
+	props: Record<string, unknown> | null | undefined,
+) {
+	if (!props) return '(none)'
+	return Object.keys(props)
+		.sort()
+		.map(key => `${key}:${typeof props[key]}`)
+		.join(', ')
+}
+
 /** A button as passed to React Native's `Alert.alert`. */
 export interface NativeAlertButton {
 	text?: string

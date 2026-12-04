@@ -7,9 +7,11 @@ import { insteadJSX } from '@valenced/react/jsx-runtime'
 import { unproxify } from '@valenced/utils/proxy'
 import { Alert } from 'react-native'
 import {
+	describeProps,
 	FallbackConfirmTexts,
 	FallbackDeleteTitles,
 	findConfirmAction,
+	findLegacyConfirm,
 	findNativeConfirmButton,
 	isDeleteTitle,
 	normalize,
@@ -74,10 +76,12 @@ export default plugin({
 			if (!props || !('title' in props)) return undefined
 			if (!isDeleteTitle(props.title, deleteTitles())) return undefined
 
-			const confirm = findConfirmAction(props.actions, FallbackConfirmTexts)
+			const confirm =
+				findConfirmAction(props.actions, FallbackConfirmTexts) ??
+				findLegacyConfirm(props as Record<string, unknown>)
 			if (!confirm)
 				logger.warn(
-					`Quick Delete: found the ${describe(props.title)} alert but not its confirm button, leaving it alone.`,
+					`Quick Delete: found the ${describe(props.title)} alert but not its confirm button, leaving it alone. Props: ${describeProps(props as Record<string, unknown>)}`,
 				)
 			return confirm
 		}

@@ -19,7 +19,7 @@ add `https://fyrek1d.github.io/valenced-quick-delete`, then install
 
 ### Sideload
 
-1. Download `fyrek1d.quick-delete@1.0.0.zip` from
+1. Download `fyrek1d.quick-delete@1.0.1.zip` from
    [`pool/`](https://github.com/fyrek1d/valenced-quick-delete/tree/gh-pages/pool).
 2. Open **Settings > Valenced > Plugins**.
 3. Settings gear → **Advanced → Install from file**, and pick the ZIP.
@@ -46,9 +46,11 @@ The plugin watches the three ways Discord can show that confirmation:
 An alert counts as the delete confirmation only when its title is exactly
 Discord's own **Delete Message** string in your language, read from Discord's
 translations, with English as a fallback. The plugin then presses the alert's
-single destructive (red) button, or the single button labelled **Delete**. When
-it can't tell which button confirms, it leaves the popup alone and logs a
-warning. Every other alert is shown unchanged.
+single destructive (red) button, or the single button labelled **Delete**. For
+Discord's legacy alerts (keys like `legacy-alert-0`), which take callbacks rather
+than buttons, it calls the alert's `onConfirm`. When it can't tell what confirms,
+it leaves the popup alone and logs a warning listing the alert's prop names.
+Every other alert is shown unchanged.
 
 There is no undo: a tapped **Delete Message** deletes immediately. Disable the
 plugin to bring the confirmation back.
@@ -62,8 +64,9 @@ Open Valenced's **Debug Logs** and filter for `Quick Delete:`.
 - `alert "<key>" is not a delete confirmation, showing it.` lists alerts that
   were left alone. If the delete popup still appears, its key shows up here;
   report that line.
-- `found the ... alert but not its confirm button` means the popup was
-  recognised but its buttons changed shape.
+- `found the ... alert but not its confirm button ... Props: ...` means the
+  popup was recognised but its shape changed; report the whole line (it lists
+  prop names and types only, no message content).
 
 ## Development
 
