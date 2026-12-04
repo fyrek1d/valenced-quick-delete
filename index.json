@@ -9,13 +9,26 @@
       "author": "fyrek1d",
       "icon": "TrashIcon",
       "channels": {
-        "latest": "1.0.0"
+        "latest": "1.0.1"
       },
       "versions": {
         "1.0.0": {
           "url": "https://fyrek1d.github.io/valenced-quick-delete/pool/fyrek1d.quick-delete@1.0.0.zip",
           "sha256": "c937b3b6a8e1383bebbc68dc3e7b24a14c049a7edcc3f992e636d6063c7c9e52",
           "size": 1899,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1.0.0 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        },
+        "1.0.1": {
+          "url": "https://fyrek1d.github.io/valenced-quick-delete/pool/fyrek1d.quick-delete@1.0.1.zip",
+          "sha256": "722d98323b46e0f1645d0f2bea31610bcd380216be251da53f2c3c9a7090fa5f",
+          "size": 2037,
           "dependencies": {
             "valenced.api": {
               "version": ">=1.0.0 <2"
