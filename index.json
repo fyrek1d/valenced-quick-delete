@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "name": "Quick Delete",
+  "description": "Delete messages on Discord mobile without the confirmation popup.",
+  "plugins": {
+    "fyrek1d.quick-delete": {
+      "name": "Quick Delete",
+      "description": "Delete messages with one tap: skips the \"Delete Message\" confirmation popup.",
+      "author": "fyrek1d",
+      "icon": "TrashIcon",
+      "channels": {
+        "latest": "1.0.0"
+      },
+      "versions": {
+        "1.0.0": {
+          "url": "https://fyrek1d.github.io/valenced-quick-delete/pool/fyrek1d.quick-delete@1.0.0.zip",
+          "sha256": "c937b3b6a8e1383bebbc68dc3e7b24a14c049a7edcc3f992e636d6063c7c9e52",
+          "size": 1899,
+          "dependencies": {
+            "valenced.api": {
+              "version": ">=1.0.0 <2"
+            },
+            "discord": {
+              "version": "*"
+            }
+          }
+        }
+      }
+    }
+  }
+}
