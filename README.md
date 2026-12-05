@@ -87,7 +87,7 @@ bun run package      # ZIP into pool/ and regenerate index.json
 ```
 plugins/quick-delete/
   manifest.json
-  js/index.ts          patches: openAlert, AlertModal JSX, Alert.alert
+  js/index.ts          patches: legacy alerts, openAlert, AlertModal JSX, Alert.alert
   js/lib/match.ts      title matching + confirm button lookup (pure)
   tests/match.test.ts
 ```
@@ -102,5 +102,5 @@ publishes it to the `gh-pages` branch that GitHub Pages serves.
 - The smoke test runs the built bundle against a mock runtime: direct alerts,
   wrapped alerts (confirmed once across re-renders, then dismissed), native
   alerts, translated titles, untouched non-delete alerts, and cleanup.
-- Not yet tested on a device. The Delete Message alert structure is inferred,
-  not read from Discord's source; the logs above report what actually happens.
+- Tested on an Android device: Delete Message deletes at once, other alerts
+  still appear.
